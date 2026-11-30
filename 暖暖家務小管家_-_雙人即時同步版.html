@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暖暖家務小管家 💕 雙人即時同步版</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts 圓體字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Zen Maru Gothic"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FFFDF9',
+                        warmGray: '#F5F0EB',
+                        coral: {
+                            light: '#FFE8E5',
+                            DEFAULT: '#FF8A80',
+                            dark: '#E56B6F'
+                        },
+                        mint: {
+                            light: '#E3F6F0',
+                            DEFAULT: '#64DFDF',
+                            dark: '#38B2AC'
+                        },
+                        honey: {
+                            light: '#FEF3C7',
+                            DEFAULT: '#F59E0B',
+                            dark: '#D97706'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFDF9;
+            color: #4A443F;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes popBounce {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.12); }
+            70% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popBounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-45px) scale(1.3); }
+        }
+        .heart-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-size: 1.6rem;
+            animation: floatUp 0.9s ease-out forwards;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-28 selection:bg-coral-light">
+
+    <!-- ==================== 歡迎大廳畫面（尚未進入情侶房間時顯示） ==================== -->
+    <div id="welcomeScreen" class="min-h-screen flex flex-col items-center justify-center p-5 max-w-md mx-auto space-y-6">
+        <div class="text-center space-y-2">
+            <div class="w-20 h-20 bg-coral-light rounded-full flex items-center justify-center text-5xl mx-auto shadow-sm border-2 border-white">
+                🏡
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-stone-800 tracking-wide pt-2">暖暖家務小管家</h1>
+            <p class="text-sm text-stone-500 font-medium">不用註冊帳號！一組房間碼，兩支手機即時同步 💕</p>
+        </div>
+
+        <!-- 步驟教學小卡 -->
+        <div class="w-full bg-white rounded-3xl p-5 shadow-xs border border-warmGray space-y-3">
+            <h2 class="text-sm font-black text-coral-dark flex items-center gap-1.5">
+                <span>💡</span> 超簡單 3 步驟雙人連線教學
+            </h2>
+            <div class="space-y-2 text-xs sm:text-sm text-stone-600 leading-relaxed">
+                <p><strong>第 1 步：</strong>其中一人點下方「建立我們的新家」，會產生一組 <strong>4 位數房間碼</strong>。</p>
+                <p><strong>第 2 步：</strong>把這組房間碼傳到 LINE / WhatsApp 給另一半。</p>
+                <p><strong>第 3 步：</strong>另一半打開網頁輸入這 4 個數字，兩個人就能即時看到彼此的家務進度囉！</p>
+            </div>
+        </div>
+
+        <!-- 選項一：建立新家 -->
+        <div class="w-full space-y-3">
+            <button id="createRoomBtn" onclick="createNewRoom()" class="w-full py-4 px-6 bg-gradient-to-r from-coral to-coral-dark hover:opacity-95 text-white font-black text-lg rounded-3xl shadow-lg shadow-coral/25 flex items-center justify-center gap-2 transition active:scale-95">
+                <span class="text-2xl">🏠</span>
+                <span>建立我們的新家（產生房間碼）</span>
+            </button>
+
+            <div class="relative flex py-2 items-center">
+                <div class="grow border-t border-stone-200"></div>
+                <span class="shrink mx-3 text-xs font-bold text-stone-400">或者</span>
+                <div class="grow border-t border-stone-200"></div>
+            </div>
+
+            <!-- 選項二：輸入房間碼加入 -->
+            <div class="bg-white rounded-3xl p-4 shadow-xs border border-warmGray space-y-3">
+                <label class="block text-sm font-bold text-stone-700 text-center">🔑 另一半已經建好了？輸入 4 位數房間碼：</label>
+                <div class="flex gap-2">
+                    <input type="tel" id="joinRoomInput" maxlength="4" placeholder="例如：8821" class="w-full bg-warmGray rounded-2xl px-4 py-3.5 text-center text-xl font-black tracking-widest text-stone-800 placeholder-stone-400 outline-none border-2 border-transparent focus:border-mint">
+                    <button id="joinRoomBtn" onclick="joinExistingRoom()" class="shrink-0 px-6 py-3.5 bg-stone-800 hover:bg-stone-700 text-white font-black rounded-2xl transition active:scale-95">
+                        進入
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p id="authStatusHint" class="text-xs text-stone-400 text-center">正在連接雲端小管家...</p>
+    </div>
+
+    <!-- ==================== 主應用程式畫面（已進入房間後顯示） ==================== -->
+    <div id="mainAppScreen" class="hidden">
+        <!-- 頂部狀態列：房間碼即時連線狀態 & 功能按鈕 -->
+        <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b border-warmGray shadow-xs">
+            <div class="max-w-xl mx-auto px-4 py-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">🏡</span>
+                        <div>
+                            <h1 class="text-base sm:text-lg font-black text-stone-800 leading-tight">暖暖家務小管家</h1>
+                            <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span>即時同步中 · 房間碼：</span>
+                                <span id="headerRoomCode" class="bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-md text-emerald-700 font-black tracking-wider">----</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openInviteModal()" class="p-2 sm:px-3 sm:py-2 rounded-2xl bg-mint-light hover:bg-mint/30 text-mint-dark text-xs sm:text-sm font-black flex items-center gap-1 transition active:scale-95" title="邀請另一半">
+                            <span>💌</span>
+                            <span>邀請另一半</span>
+                        </button>
+                        <button onclick="openProfileModal()" class="p-2 sm:px-3 sm:py-2 rounded-2xl bg-coral-light hover:bg-coral/20 text-coral-dark text-xs sm:text-sm font-black flex items-center gap-1 transition active:scale-95" title="修改暱稱">
+                            <span>✏️</span>
+                            <span class="hidden sm:inline">改暱稱</span>
+                        </button>
+                        <button onclick="openHelpModal()" class="p-2 rounded-2xl bg-warmGray hover:bg-stone-200 text-stone-600 text-xs sm:text-sm font-bold transition active:scale-95" title="連線教學與切換房間">
+                            <span>💡</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主內容區 -->
+        <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+
+            <!-- 日期切換導覽列（昨天 / 今天 / 明天 / 選擇日期） -->
+            <section class="bg-white rounded-3xl p-2.5 shadow-xs border border-warmGray flex items-center justify-between gap-1">
+                <button onclick="changeDateByOffset(-1)" class="p-2.5 rounded-2xl hover:bg-warmGray text-stone-600 font-bold text-sm transition active:scale-90 flex items-center gap-1">
+                    <span>◀</span>
+                    <span class="hidden sm:inline">前一天</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="jumpToToday()" id="todayQuickBadge" class="px-2.5 py-1 rounded-full text-xs font-black bg-coral-light text-coral-dark">
+                        今天
+                    </button>
+                    <label class="relative flex items-center gap-1.5 cursor-pointer font-black text-stone-800 text-base sm:text-lg px-2 py-1 rounded-xl hover:bg-warmGray/60 transition">
+                        <span id="selectedDateLabel">載入中...</span>
+                        <span class="text-sm text-stone-400">📅</span>
+                        <input type="date" id="datePickerInput" onchange="onDatePickerChange(event)" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                    </label>
+                </div>
+
+                <button onclick="changeDateByOffset(1)" class="p-2.5 rounded-2xl hover:bg-warmGray text-stone-600 font-bold text-sm transition active:scale-90 flex items-center gap-1">
+                    <span class="hidden sm:inline">後一天</span>
+                    <span>▶</span>
+                </button>
+            </section>
+
+            <!-- 情侶愛心能量站（當日總進度與雙方個別完成統計） -->
+            <section class="bg-white rounded-3xl p-5 shadow-xs border border-warmGray space-y-4">
+                <!-- 當日總進度條 -->
+                <div>
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-base font-black text-stone-700 flex items-center gap-1.5">
+                            <span>✨</span> <span id="progressTitleText">今日愛心進度</span>
+                        </span>
+                        <span class="text-lg font-black text-coral-dark" id="progressText">0 / 0 項 (0%)</span>
+                    </div>
+                    <div class="w-full h-4 bg-warmGray rounded-full overflow-hidden p-0.5">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-coral to-honey rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                    <p id="encouragementBanner" class="text-xs text-stone-500 mt-2 text-center font-medium">
+                        兩個人一起把小窩變得乾乾淨淨吧！加油 💪
+                    </p>
+                </div>
+
+                <!-- 雙方各自完成統計卡片 -->
+                <div class="grid grid-cols-2 gap-3 pt-2 border-t border-warmGray">
+                    <!-- 夥伴 1（左邊角色） -->
+                    <div class="bg-coral-light/60 rounded-2xl p-3.5 border border-coral/20 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span id="p1AvatarDisplay" class="text-2xl bg-white w-9 h-9 rounded-full flex items-center justify-center shadow-xs shrink-0">🐷</span>
+                                <span id="p1NameDisplay" class="font-black text-stone-800 truncate">小豬</span>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="text-xs font-bold text-stone-600">當日完成</span>
+                            <span class="text-base sm:text-lg font-black text-coral-dark" id="p1StatDisplay">0 / 0 項 💖</span>
+                        </div>
+                    </div>
+
+                    <!-- 夥伴 2（右邊角色） -->
+                    <div class="bg-mint-light/60 rounded-2xl p-3.5 border border-mint/30 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span id="p2AvatarDisplay" class="text-2xl bg-white w-9 h-9 rounded-full flex items-center justify-center shadow-xs shrink-0">🐻</span>
+                                <span id="p2NameDisplay" class="font-black text-stone-800 truncate">小熊</span>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="text-xs font-bold text-stone-600">當日完成</span>
+                            <span class="text-base sm:text-lg font-black text-mint-dark" id="p2StatDisplay">0 / 0 項 💚</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 篩選條件區（看誰的 & 完成狀態） -->
+            <section class="space-y-2">
+                <!-- 第一排：看誰的 -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="personFilterTabs">
+                    <button onclick="setPersonFilter('all')" data-person="all" class="person-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-stone-800 text-white shadow-xs transition shrink-0">
+                        全部人
+                    </button>
+                    <button onclick="setPersonFilter('p1')" data-person="p1" class="person-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-stone-600 border border-warmGray transition shrink-0">
+                        🐷 小豬
+                    </button>
+                    <button onclick="setPersonFilter('p2')" data-person="p2" class="person-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-stone-600 border border-warmGray transition shrink-0">
+                        🐻 小熊
+                    </button>
+                    <button onclick="setPersonFilter('both')" data-person="both" class="person-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-stone-600 border border-warmGray transition shrink-0">
+                        💞 兩人一起
+                    </button>
+                </div>
+
+                <!-- 第二排：狀態篩選 + 複製報告按鈕 -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 bg-warmGray/80 p-1 rounded-2xl" id="statusFilterTabs">
+                        <button onclick="setStatusFilter('all')" data-status="all" class="status-btn px-3 py-1.5 rounded-xl text-xs font-black bg-white text-stone-800 shadow-xs transition">
+                            全部
+                        </button>
+                        <button onclick="setStatusFilter('todo')" data-status="todo" class="status-btn px-3 py-1.5 rounded-xl text-xs font-bold text-stone-500 transition">
+                            待完成
+                        </button>
+                        <button onclick="setStatusFilter('done')" data-status="done" class="status-btn px-3 py-1.5 rounded-xl text-xs font-bold text-stone-500 transition">
+                            已完成
+                        </button>
+                    </div>
+
+                    <button onclick="copyDailyReport()" class="px-3.5 py-2 bg-white hover:bg-stone-50 text-stone-700 font-bold rounded-2xl shadow-xs border border-warmGray flex items-center gap-1.5 transition active:scale-95 text-xs sm:text-sm shrink-0">
+                        <span>📋</span>
+                        <span>複製家務報告</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 家務清單區 -->
+            <section class="space-y-3" id="choreListContainer">
+                <div class="text-center py-8 text-stone-400 text-sm">正在同步雲端家務清單...</div>
+            </section>
+
+        </main>
+
+        <!-- 底部懸浮「新增家務」超大按鈕 -->
+        <div class="fixed bottom-5 left-0 right-0 px-4 z-20 pointer-events-none">
+            <div class="max-w-xl mx-auto flex justify-center">
+                <button onclick="openAddModal()" class="pointer-events-auto w-full sm:w-auto sm:px-10 py-4 bg-gradient-to-r from-coral to-coral-dark hover:opacity-95 text-white font-black text-lg rounded-full shadow-lg shadow-coral/30 flex items-center justify-center gap-2 transition transform active:scale-95">
+                    <span class="text-2xl leading-none">＋</span>
+                    <span>新增家務項目</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈出視窗 1：新增家務 ==================== -->
+    <div id="addModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-warmGray pb-3">
+                <div>
+                    <h2 class="text-xl font-black text-stone-800">✨ 新增家務項目</h2>
+                    <p class="text-xs text-stone-400 font-bold mt-0.5">將新增至：<span id="modalTargetDateText" class="text-coral-dark">今天</span></p>
+                </div>
+                <button onclick="closeAddModal()" class="w-9 h-9 rounded-full bg-warmGray text-stone-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+
+            <!-- 9 大常見家務一鍵快選 -->
+            <div>
+                <label class="block text-sm font-bold text-stone-600 mb-2">👇 點一下快速填入常見家務：</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectTemplate('🍽️', '洗碗')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🍽️</span>
+                        <span>洗碗</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🗑️', '倒垃圾')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🗑️</span>
+                        <span>倒垃圾</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🧹', '掃地拖地')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🧹</span>
+                        <span>掃地拖地</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🧺', '洗衣服')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🧺</span>
+                        <span>洗衣服</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('👕', '晾衣服')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">👕</span>
+                        <span>晾衣服</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🍳', '煮飯')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🍳</span>
+                        <span>煮飯</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🛒', '買菜採買')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🛒</span>
+                        <span>買菜</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🐾', '清貓砂 / 遛狗')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🐾</span>
+                        <span>清貓砂/遛狗</span>
+                    </button>
+                    <button type="button" onclick="selectTemplate('🛋️', '整理客廳')" class="p-2.5 rounded-2xl bg-warmGray/70 hover:bg-coral-light/60 text-xs sm:text-sm font-bold text-stone-700 flex flex-col items-center gap-1 transition active:scale-95">
+                        <span class="text-2xl">🛋️</span>
+                        <span>整理客廳</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 手動輸入名稱與圖示 -->
+            <div class="space-y-2">
+                <label class="block text-sm font-bold text-stone-600">或自己輸入家務內容：</label>
+                <div class="flex gap-2">
+                    <select id="choreEmojiInput" class="bg-warmGray rounded-2xl px-3 py-3 text-2xl font-bold outline-none border-2 border-transparent focus:border-coral">
+                        <option value="✨">✨</option>
+                        <option value="🍽️">🍽️</option>
+                        <option value="🗑️">🗑️</option>
+                        <option value="🧹">🧹</option>
+                        <option value="🧺">🧺</option>
+                        <option value="👕">👕</option>
+                        <option value="🍳">🍳</option>
+                        <option value="🛒">🛒</option>
+                        <option value="🐾">🐾</option>
+                        <option value="🛋️">🛋️</option>
+                        <option value="🚽">🚽</option>
+                        <option value="🛏️">🛏️</option>
+                        <option value="🌱">🌱</option>
+                    </select>
+                    <input type="text" id="choreNameInput" placeholder="例如：擦浴室鏡子、刷馬桶..." class="flex-1 bg-warmGray rounded-2xl px-4 py-3 text-base font-bold text-stone-800 placeholder-stone-400 outline-none border-2 border-transparent focus:border-coral">
+                </div>
+            </div>
+
+            <!-- 選擇負責人 -->
+            <div>
+                <label class="block text-sm font-bold text-stone-600 mb-2">這項家務由誰負責？</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectAssignee('p1')" data-val="p1" class="assignee-btn py-3 px-2 rounded-2xl border-2 border-coral bg-coral-light font-bold text-stone-800 flex flex-col items-center gap-1">
+                        <span class="text-xl" id="modalP1Avatar">🐷</span>
+                        <span class="text-sm truncate w-full text-center" id="modalP1Name">小豬</span>
+                    </button>
+                    <button type="button" onclick="selectAssignee('p2')" data-val="p2" class="assignee-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-warmGray font-bold text-stone-600 flex flex-col items-center gap-1">
+                        <span class="text-xl" id="modalP2Avatar">🐻</span>
+                        <span class="text-sm truncate w-full text-center" id="modalP2Name">小熊</span>
+                    </button>
+                    <button type="button" onclick="selectAssignee('both')" data-val="both" class="assignee-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-warmGray font-bold text-stone-600 flex flex-col items-center gap-1">
+                        <span class="text-xl">💞</span>
+                        <span class="text-sm">兩人一起</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 確認新增按鈕 -->
+            <button id="saveChoreBtn" onclick="saveNewChore()" class="w-full py-4 bg-coral hover:bg-coral-dark text-white font-black text-lg rounded-2xl shadow-md transition active:scale-95">
+                加進清單並同步給另一半！ 💖
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 彈出視窗 2：修改情侶暱稱與頭像 ==================== -->
+    <div id="profileModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="flex justify-between items-center border-b border-warmGray pb-3">
+                <h2 class="text-xl font-black text-stone-800">💑 設定雙方暱稱與頭像</h2>
+                <button onclick="closeProfileModal()" class="w-9 h-9 rounded-full bg-warmGray text-stone-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+
+            <!-- 左邊角色設定 -->
+            <div class="bg-coral-light/40 p-4 rounded-2xl space-y-2 border border-coral/20">
+                <label class="text-xs font-bold text-coral-dark">左邊角色（珊瑚粉代表）</label>
+                <div class="flex gap-2">
+                    <select id="p1AvatarInput" class="bg-white rounded-xl px-2.5 py-2 text-2xl border border-coral/30 outline-none">
+                        <option value="🐷">🐷</option>
+                        <option value="🐰">🐰</option>
+                        <option value="🐱">🐱</option>
+                        <option value="🦊">🦊</option>
+                        <option value="👧">👧</option>
+                        <option value="👩">👩</option>
+                        <option value="👦">👦</option>
+                        <option value="👨">👨</option>
+                    </select>
+                    <input type="text" id="p1NameInput" maxlength="10" placeholder="輸入暱稱" class="flex-1 bg-white rounded-xl px-3 py-2 font-bold text-stone-800 border border-coral/30 outline-none">
+                </div>
+            </div>
+
+            <!-- 右邊角色設定 -->
+            <div class="bg-mint-light/40 p-4 rounded-2xl space-y-2 border border-mint/30">
+                <label class="text-xs font-bold text-mint-dark">右邊角色（薄荷綠代表）</label>
+                <div class="flex gap-2">
+                    <select id="p2AvatarInput" class="bg-white rounded-xl px-2.5 py-2 text-2xl border border-mint/40 outline-none">
+                        <option value="🐻">🐻</option>
+                        <option value="🐶">🐶</option>
+                        <option value="🐼">🐼</option>
+                        <option value="🦁">🦁</option>
+                        <option value="👦">👦</option>
+                        <option value="👨">👨</option>
+                        <option value="👧">👧</option>
+                        <option value="👩">👩</option>
+                    </select>
+                    <input type="text" id="p2NameInput" maxlength="10" placeholder="輸入暱稱" class="flex-1 bg-white rounded-xl px-3 py-2 font-bold text-stone-800 border border-mint/40 outline-none">
+                </div>
+            </div>
+
+            <button onclick="saveProfile()" class="w-full py-3.5 bg-stone-800 hover:bg-stone-700 text-white font-black text-base rounded-2xl transition active:scale-95">
+                儲存並同步更新 ✨
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 彈出視窗 3：邀請另一半（複製房間碼） ==================== -->
+    <div id="inviteModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+            <div class="flex justify-end">
+                <button onclick="closeInviteModal()" class="w-8 h-8 rounded-full bg-warmGray text-stone-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="text-5xl">💌</div>
+            <h2 class="text-xl font-black text-stone-800">邀請另一半一起加入！</h2>
+            <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                請另一半在手機打開這個網頁，點選「輸入房間碼加入」，並輸入下方這 4 個數字：
+            </p>
+            <div class="bg-warmGray rounded-2xl py-4 px-6 border-2 border-dashed border-coral/40">
+                <span class="text-xs font-bold text-stone-400 block mb-1">我們的專屬房間碼</span>
+                <span id="inviteRoomCodeDisplay" class="text-4xl font-black tracking-widest text-coral-dark">----</span>
+            </div>
+            <button onclick="copyInviteMessage()" class="w-full py-4 bg-gradient-to-r from-coral to-coral-dark text-white font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition active:scale-95">
+                <span>📋</span>
+                <span>一鍵複製邀請訊息傳給對方</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 彈出視窗 4：雙人連線教學與切換房間 ==================== -->
+    <div id="helpModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-warmGray pb-3">
+                <h2 class="text-xl font-black text-stone-800">💡 雙人連線與使用小教學</h2>
+                <button onclick="closeHelpModal()" class="w-9 h-9 rounded-full bg-warmGray text-stone-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+            <ul class="space-y-2.5 text-sm text-stone-700 leading-relaxed">
+                <li class="flex gap-2 items-start">
+                    <span>1️⃣</span>
+                    <span><strong>即時雲端同步：</strong>只要兩人都輸入相同的 4 位數房間碼，任何一方新增家務或按下打卡，對方手機在 1 秒內就會自動更新！</span>
+                </li>
+                <li class="flex gap-2 items-start">
+                    <span>2️⃣</span>
+                    <span><strong>切換日期規劃：</strong>點畫面上方的「前一天 / 後一天」或日期數字，可以提前安排明天的家務，或回頭看昨天的完成紀錄。</span>
+                </li>
+                <li class="flex gap-2 items-start">
+                    <span>3️⃣</span>
+                    <span><strong>改暱稱與頭像：</strong>點右上角「✏️ 改暱稱」，改成你們專屬的小名，兩邊畫面會一起變喔！</span>
+                </li>
+            </ul>
+
+            <div class="pt-3 border-t border-warmGray flex flex-col gap-2">
+                <button onclick="closeHelpModal()" class="w-full py-3.5 bg-coral text-white font-black rounded-2xl">
+                    我知道了，繼續使用 💕
+                </button>
+                <button onclick="leaveRoom()" class="w-full py-2.5 bg-warmGray hover:bg-stone-200 text-stone-500 font-bold text-xs rounded-2xl">
+                    🚪 退出目前房間（輸入其他房間碼）
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 溫馨提示 Toast 訊息框 -->
+    <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3 w-[90%] max-w-sm">
+        <div class="bg-stone-800/95 text-white px-5 py-3.5 rounded-2xl shadow-xl text-center font-bold text-sm flex items-center justify-center gap-2">
+            <span id="toastIcon">💖</span>
+            <span id="toastMsg">提示訊息</span>
+        </div>
+    </div>
+
+    <!-- ==================== Firebase 雲端即時資料庫模組 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 初始化 Firebase 環境變數
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // 全域狀態變數
+        let currentUser = null;
+        let currentRoomCode = '';
+        let selectedDateStr = getTodayDateStr();
+        let personFilter = 'all';
+        let statusFilter = 'all';
+        let selectedAssignee = 'p1';
+
+        let roomProfile = {
+            p1Name: '小豬',
+            p1Avatar: '🐷',
+            p2Name: '小熊',
+            p2Avatar: '🐻'
+        };
+        let allRoomChores = []; // 儲存該房間的所有家務，依日期過濾顯示
+
+        // 監聽解除器
+        let unsubscribeProfile = null;
+        let unsubscribeChores = null;
+
+        const ENCOURAGEMENTS = [
+            "太棒了！辛苦啦，另一半馬上就能看到你的努力 🤗",
+            "小窩因為有你變得閃閃發光 ✨",
+            "家務小超人就是你！超級棒 💖",
+            "默契滿分！另一半一定會超感動的 🥰",
+            "做完這件小事，幸福感又增加一點點啦 🍀",
+            "辛苦了寶貝，記得喝口水休息一下喔 🍵"
+        ];
+
+        // 取得 YYYY-MM-DD 格式的今天日期
+        function getTodayDateStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // 1. 啟動身份驗證（必須先完成 Auth 才能操作 Firestore）
+        async function initFirebaseAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                document.getElementById('authStatusHint').textContent = '🟢 雲端小管家已準備就緒！';
+
+                // 檢查網址是否帶有 ?room=XXXX 參數，方便一鍵加入
+                const urlParams = new URLSearchParams(window.location.search);
+                const roomFromUrl = urlParams.get('room');
+                if (roomFromUrl && /^\d{4}$/.test(roomFromUrl)) {
+                    document.getElementById('joinRoomInput').value = roomFromUrl;
+                    await enterRoom(roomFromUrl, false);
+                }
+            } catch (error) {
+                console.error('驗證失敗:', error);
+                document.getElementById('authStatusHint').textContent = '⚠️ 連線稍微不穩，請重新整理網頁試試看';
+            }
+        }
+
+        // 2. 建立新家（隨機產生 4 位數房間碼並寫入初始資料）
+        window.createNewRoom = async function() {
+            if (!currentUser) {
+                showToast('正在連接雲端，請稍等 1 秒再按喔！', '⏳');
+                return;
+            }
+            const btn = document.getElementById('createRoomBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span><span>正在建立你們的新家...</span>';
+
+            try {
+                // 產生不重複的 4 位數房間碼 (1000 ~ 9999)
+                let code = '';
+                let exists = true;
+                let attempts = 0;
+                while (exists && attempts < 10) {
+                    code = String(Math.floor(1000 + Math.random() * 9000));
+                    const profileRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${code}_meta`, 'profile');
+                    const snap = await getDoc(profileRef);
+                    if (!snap.exists()) {
+                        exists = false;
+                    }
+                    attempts++;
+                }
+
+                // 建立預設房間設定
+                const profileRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${code}_meta`, 'profile');
+                await setDoc(profileRef, {
+                    p1Name: '小豬',
+                    p1Avatar: '🐷',
+                    p2Name: '小熊',
+                    p2Avatar: '🐻',
+                    createdAt: Date.now()
+                });
+
+                // 建立兩筆貼心的範例家務，讓新手馬上知道怎麼用
+                const today = getTodayDateStr();
+                const choresCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${code}_chores`);
+                await setDoc(doc(choresCol, 'sample_1'), {
+                    emoji: '🍽️',
+                    name: '晚餐後洗碗擦桌子',
+                    assignee: 'p1',
+                    date: today,
+                    completed: false,
+                    completedAt: '',
+                    createdAt: Date.now()
+                });
+                await setDoc(doc(choresCol, 'sample_2'), {
+                    emoji: '🗑️',
+                    name: '整理垃圾拿去倒',
+                    assignee: 'p2',
+                    date: today,
+                    completed: false,
+                    completedAt: '',
+                    createdAt: Date.now() + 1
+                });
+
+                await enterRoom(code, true);
+            } catch (err) {
+                console.error('建立房間失敗:', err);
+                showToast('建立新家失敗，請再試一次！', '😅');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span class="text-2xl">🏠</span><span>建立我們的新家（產生房間碼）</span>';
+            }
+        };
+
+        // 3. 輸入 4 位數房間碼加入現有房間
+        window.joinExistingRoom = async function() {
+            if (!currentUser) {
+                showToast('正在連接雲端，請稍等 1 秒再按喔！', '⏳');
+                return;
+            }
+            const input = document.getElementById('joinRoomInput');
+            const code = input.value.trim();
+
+            if (!/^\d{4}$/.test(code)) {
+                showToast('請輸入 4 個數字的房間碼喔！（例如 8821）', '💡');
+                input.focus();
+                return;
+            }
+
+            const btn = document.getElementById('joinRoomBtn');
+            btn.disabled = true;
+            btn.textContent = '查詢中...';
+
+            try {
+                const profileRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${code}_meta`, 'profile');
+                const snap = await getDoc(profileRef);
+                if (!snap.exists()) {
+                    showToast('找不到這個房間碼喔！請跟另一半確認數字對不對 🔍', '❓');
+                    return;
+                }
+                await enterRoom(code, false);
+            } catch (err) {
+                console.error('加入房間失敗:', err);
+                showToast('連線發生問題，請再試一次！', '😅');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '進入';
+            }
+        };
+
+        // 4. 進入房間並開啟雙人即時同步監聽
+        async function enterRoom(code, isNewlyCreated) {
+            if (!currentUser) return;
+            currentRoomCode = code;
+
+            // 切換畫面
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('mainAppScreen').classList.remove('hidden');
+            document.getElementById('headerRoomCode').textContent = code;
+            document.getElementById('inviteRoomCodeDisplay').textContent = code;
+
+            // 初始化日期顯示
+            selectedDateStr = getTodayDateStr();
+            document.getElementById('datePickerInput').value = selectedDateStr;
+            updateDateHeaderUI();
+
+            // 取消舊監聽（如果有）
+            if (unsubscribeProfile) unsubscribeProfile();
+            if (unsubscribeChores) unsubscribeChores();
+
+            // 監聽 1：情侶暱稱與頭像即時同步
+            const profileRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${code}_meta`, 'profile');
+            unsubscribeProfile = onSnapshot(profileRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    roomProfile = docSnap.data();
+                    renderAll();
+                }
+            }, (error) => {
+                console.error('同步設定失敗:', error);
+            });
+
+            // 監聽 2：所有家務清單即時同步（不在查詢中用複雜條件，於記憶體中過濾排序）
+            const choresCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${code}_chores`);
+            unsubscribeChores = onSnapshot(choresCol, (querySnap) => {
+                const list = [];
+                querySnap.forEach((docItem) => {
+                    list.push({ id: docItem.id, ...docItem.data() });
+                });
+                allRoomChores = list;
+                renderAll();
+            }, (error) => {
+                console.error('同步家務清單失敗:', error);
+            });
+
+            if (isNewlyCreated) {
+                openInviteModal();
+                showToast(`新家建立成功！房間碼是 ${code} 🎉`, '🏠');
+            } else {
+                showToast(`成功進入房間 ${code}！已與另一半同步 💕`, '🟢');
+            }
+        }
+
+        // 退出目前房間
+        window.leaveRoom = function() {
+            if (unsubscribeProfile) unsubscribeProfile();
+            if (unsubscribeChores) unsubscribeChores();
+            currentRoomCode = '';
+            allRoomChores = [];
+            closeHelpModal();
+            document.getElementById('mainAppScreen').classList.add('hidden');
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+            document.getElementById('joinRoomInput').value = '';
+        };
+
+        // ==================== 日期切換功能 ====================
+        window.changeDateByOffset = function(offsetDays) {
+            const parts = selectedDateStr.split('-');
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            d.setDate(d.getDate() + offsetDays);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            selectedDateStr = `${y}-${m}-${day}`;
+            document.getElementById('datePickerInput').value = selectedDateStr;
+            updateDateHeaderUI();
+            renderAll();
+        };
+
+        window.jumpToToday = function() {
+            selectedDateStr = getTodayDateStr();
+            document.getElementById('datePickerInput').value = selectedDateStr;
+            updateDateHeaderUI();
+            renderAll();
+        };
+
+        window.onDatePickerChange = function(event) {
+            if (event.target.value) {
+                selectedDateStr = event.target.value;
+                updateDateHeaderUI();
+                renderAll();
+            }
+        };
+
+        function updateDateHeaderUI() {
+            const todayStr = getTodayDateStr();
+            const parts = selectedDateStr.split('-');
+            const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            const weekDays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+            const formatted = `${Number(parts[1])}月${Number(parts[2])}日 (${weekDays[dateObj.getDay()]})`;
+
+            document.getElementById('selectedDateLabel').textContent = formatted;
+
+            // 計算與今天的差距顯示標籤
+            const todayObj = new Date(todayStr + 'T00:00:00');
+            const targetObj = new Date(selectedDateStr + 'T00:00:00');
+            const diffDays = Math.round((targetObj - todayObj) / (1000 * 60 * 60 * 24));
+
+            const badge = document.getElementById('todayQuickBadge');
+            const progressTitle = document.getElementById('progressTitleText');
+
+            if (diffDays === 0) {
+                badge.textContent = '今天';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-black bg-coral-light text-coral-dark';
+                progressTitle.textContent = '今日愛心進度';
+            } else if (diffDays === -1) {
+                badge.textContent = '昨天';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-warmGray text-stone-600';
+                progressTitle.textContent = '昨日完成回顧';
+            } else if (diffDays === 1) {
+                badge.textContent = '明天';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-mint-light text-mint-dark';
+                progressTitle.textContent = '明日家務規劃';
+            } else {
+                badge.textContent = '回今天';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-stone-800 text-white';
+                progressTitle.textContent = `${Number(parts[1])}/${Number(parts[2])} 愛心進度`;
+            }
+        }
+
+        // ==================== 畫面渲染邏輯 ====================
+        function renderAll() {
+            const { p1Name, p1Avatar, p2Name, p2Avatar } = roomProfile;
+
+            // 篩選出「目前選定日期」的家務
+            const dayChores = allRoomChores.filter(c => c.date === selectedDateStr);
+
+            // 更新角色資訊
+            document.getElementById('p1AvatarDisplay').textContent = p1Avatar;
+            document.getElementById('p1NameDisplay').textContent = p1Name;
+            document.getElementById('p2AvatarDisplay').textContent = p2Avatar;
+            document.getElementById('p2NameDisplay').textContent = p2Name;
+
+            document.getElementById('modalP1Avatar').textContent = p1Avatar;
+            document.getElementById('modalP1Name').textContent = p1Name;
+            document.getElementById('modalP2Avatar').textContent = p2Avatar;
+            document.getElementById('modalP2Name').textContent = p2Name;
+
+            // 計算當日總進度與雙方個別進度
+            const total = dayChores.length;
+            const completedCount = dayChores.filter(c => c.completed).length;
+            const percent = total === 0 ? 0 : Math.round((completedCount / total) * 100);
+
+            document.getElementById('progressText').textContent = `${completedCount} / ${total} 項 (${percent}%)`;
+            document.getElementById('progressBar').style.width = `${percent}%`;
+
+            // 計算 P1 與 P2 各自負責的家務數（包含「兩人一起」）
+            const p1Chores = dayChores.filter(c => c.assignee === 'p1' || c.assignee === 'both');
+            const p1Done = p1Chores.filter(c => c.completed).length;
+            document.getElementById('p1StatDisplay').textContent = `${p1Done} / ${p1Chores.length} 項 💖`;
+
+            const p2Chores = dayChores.filter(c => c.assignee === 'p2' || c.assignee === 'both');
+            const p2Done = p2Chores.filter(c => c.completed).length;
+            document.getElementById('p2StatDisplay').textContent = `${p2Done} / ${p2Chores.length} 項 💚`;
+
+            // 鼓勵標語
+            const banner = document.getElementById('encouragementBanner');
+            if (total === 0) {
+                banner.textContent = "這一天還沒有安排家務喔，點下方按鈕新增吧！✨";
+                banner.className = "text-xs text-stone-500 mt-2 text-center font-medium";
+            } else if (completedCount === total) {
+                banner.textContent = "🎉 太神啦！這天的家務 100% 全部完成！快去抱抱彼此吧 💕";
+                banner.className = "text-xs text-coral-dark mt-2 text-center font-bold";
+            } else {
+                banner.textContent = `還有 ${total - completedCount} 項小事，兩個人一起加油吧 💪`;
+                banner.className = "text-xs text-stone-500 mt-2 text-center font-medium";
+            }
+
+            renderFilterTabs();
+            renderChoreList(dayChores);
+        }
+
+        function renderFilterTabs() {
+            const { p1Name, p1Avatar, p2Name, p2Avatar } = roomProfile;
+            document.querySelectorAll('.person-btn').forEach(btn => {
+                const p = btn.getAttribute('data-person');
+                if (p === 'p1') btn.textContent = `${p1Avatar} ${p1Name}`;
+                if (p === 'p2') btn.textContent = `${p2Avatar} ${p2Name}`;
+
+                if (p === personFilter) {
+                    btn.className = 'person-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-stone-800 text-white shadow-xs transition shrink-0';
+                } else {
+                    btn.className = 'person-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-stone-600 border border-warmGray hover:bg-stone-50 transition shrink-0';
+                }
+            });
+
+            document.querySelectorAll('.status-btn').forEach(btn => {
+                const s = btn.getAttribute('data-status');
+                if (s === statusFilter) {
+                    btn.className = 'status-btn px-3 py-1.5 rounded-xl text-xs font-black bg-white text-stone-800 shadow-xs transition';
+                } else {
+                    btn.className = 'status-btn px-3 py-1.5 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-700 transition';
+                }
+            });
+        }
+
+        function renderChoreList(dayChores) {
+            const container = document.getElementById('choreListContainer');
+            const { p1Name, p1Avatar, p2Name, p2Avatar } = roomProfile;
+
+            // 套用人員與狀態篩選
+            let filtered = dayChores.filter(c => {
+                const matchPerson = personFilter === 'all' || c.assignee === personFilter;
+                const matchStatus = statusFilter === 'all' ||
+                    (statusFilter === 'todo' && !c.completed) ||
+                    (statusFilter === 'done' && c.completed);
+                return matchPerson && matchStatus;
+            });
+
+            // 排序：未完成在上面，已完成在下面；同狀態依建立時間排序
+            filtered.sort((a, b) => {
+                if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white/80 rounded-3xl p-8 text-center border border-dashed border-stone-300 space-y-2">
+                        <div class="text-4xl">🍃</div>
+                        <p class="font-bold text-stone-600">目前這個分類沒有家務項目喔！</p>
+                        <p class="text-xs text-stone-400">點下方粉紅色按鈕新增，另一半也會馬上看到</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(chore => {
+                let badgeHtml = '';
+                if (chore.assignee === 'p1') {
+                    badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-coral-light text-coral-dark">${p1Avatar} ${escapeHtml(p1Name)}</span>`;
+                } else if (chore.assignee === 'p2') {
+                    badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-mint-light text-mint-dark">${p2Avatar} ${escapeHtml(p2Name)}</span>`;
+                } else {
+                    badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-honey-light text-honey-dark">💞 兩人一起</span>`;
+                }
+
+                const cardBg = chore.completed ? 'bg-stone-50/90 border-stone-200/80' : 'bg-white border-warmGray shadow-xs';
+                const titleStyle = chore.completed ? 'line-through text-stone-400' : 'text-stone-800';
+                const btnStyle = chore.completed
+                    ? 'bg-emerald-500 text-white shadow-xs'
+                    : 'bg-warmGray hover:bg-coral hover:text-white text-stone-700';
+                const btnText = chore.completed ? '✅ 已完成' : '⭕ 打卡完成';
+
+                return `
+                    <div id="card-${chore.id}" class="${cardBg} rounded-3xl p-4 border transition-all duration-300 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div class="w-12 h-12 rounded-2xl bg-cream border border-warmGray flex items-center justify-center text-2xl shrink-0">
+                                ${chore.emoji || '✨'}
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-bold text-base sm:text-lg truncate ${titleStyle}">${escapeHtml(chore.name)}</h3>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${badgeHtml}
+                                    ${chore.completed && chore.completedAt ? `<span class="text-xs text-emerald-600 font-bold">· 已於 ${escapeHtml(chore.completedAt)} 完成</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="toggleChore('${chore.id}', event)" class="${btnStyle} px-3.5 sm:px-4 py-3 rounded-2xl font-black text-xs sm:text-sm transition active:scale-90">
+                                ${btnText}
+                            </button>
+                            <button onclick="deleteChore('${chore.id}')" class="p-2 text-stone-300 hover:text-rose-400 rounded-xl transition" title="刪除">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 雲端資料操作（即時同步） ====================
+        window.toggleChore = async function(id, event) {
+            if (!currentUser || !currentRoomCode) return;
+            const chore = allRoomChores.find(c => c.id === id);
+            if (!chore) return;
+
+            const newCompleted = !chore.completed;
+            let newCompletedAt = '';
+
+            if (newCompleted) {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                newCompletedAt = `${hh}:${mm}`;
+
+                spawnHearts(event);
+                const randomMsg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+                showToast(randomMsg, '💖');
+            } else {
+                showToast('已恢復為待完成狀態', '↩️');
+            }
+
+            // 樂觀更新 UI 動畫
+            const card = document.getElementById(`card-${id}`);
+            if (card) card.classList.add('animate-pop');
+
+            try {
+                const choreRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_chores`, id);
+                await updateDoc(choreRef, {
+                    completed: newCompleted,
+                    completedAt: newCompletedAt
+                });
+            } catch (err) {
+                console.error('打卡更新失敗:', err);
+                showToast('網路稍微不穩，請再點一次試試！', '😅');
+            }
+        };
+
+        window.deleteChore = async function(id) {
+            if (!currentUser || !currentRoomCode) return;
+            try {
+                const choreRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_chores`, id);
+                await deleteDoc(choreRef);
+                showToast('已移除該項家務', '🗑️');
+            } catch (err) {
+                console.error('刪除失敗:', err);
+                showToast('刪除失敗，請再試一次！', '😅');
+            }
+        };
+
+        window.saveNewChore = async function() {
+            if (!currentUser || !currentRoomCode) return;
+            const emoji = document.getElementById('choreEmojiInput').value;
+            const nameInput = document.getElementById('choreNameInput');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showToast('請先輸入家務名稱，或點上面的快選按鈕喔！', '💡');
+                nameInput.focus();
+                return;
+            }
+
+            const btn = document.getElementById('saveChoreBtn');
+            btn.disabled = true;
+            btn.textContent = '正在同步新增...';
+
+            try {
+                const newId = 'c_' + Date.now();
+                const choreRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_chores`, newId);
+                await setDoc(choreRef, {
+                    emoji: emoji,
+                    name: name,
+                    assignee: selectedAssignee,
+                    date: selectedDateStr,
+                    completed: false,
+                    completedAt: '',
+                    createdAt: Date.now()
+                });
+                closeAddModal();
+                showToast(`已新增「${name}」並同步給另一半！`, '✨');
+            } catch (err) {
+                console.error('新增家務失敗:', err);
+                showToast('新增失敗，請再試一次！', '😅');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '加進清單並同步給另一半！ 💖';
+            }
+        };
+
+        window.saveProfile = async function() {
+            if (!currentUser || !currentRoomCode) return;
+            const p1Name = document.getElementById('p1NameInput').value.trim() || '小豬';
+            const p1Avatar = document.getElementById('p1AvatarInput').value;
+            const p2Name = document.getElementById('p2NameInput').value.trim() || '小熊';
+            const p2Avatar = document.getElementById('p2AvatarInput').value;
+
+            try {
+                const profileRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_meta`, 'profile');
+                await updateDoc(profileRef, {
+                    p1Name,
+                    p1Avatar,
+                    p2Name,
+                    p2Avatar
+                });
+                closeProfileModal();
+                showToast('暱稱與頭像已同步更新！💑', '💖');
+            } catch (err) {
+                console.error('更新暱稱失敗:', err);
+                showToast('更新失敗，請再試一次！', '😅');
+            }
+        };
+
+        // ==================== 篩選、複製報告與彈窗控制 ====================
+        window.setPersonFilter = function(val) {
+            personFilter = val;
+            renderAll();
+        };
+
+        window.setStatusFilter = function(val) {
+            statusFilter = val;
+            renderAll();
+        };
+
+        window.copyDailyReport = function() {
+            const { p1Name, p1Avatar, p2Name, p2Avatar } = roomProfile;
+            const dayChores = allRoomChores.filter(c => c.date === selectedDateStr);
+            const doneList = dayChores.filter(c => c.completed);
+            const todoList = dayChores.filter(c => !c.completed);
+
+            const getOwnerName = (a) => {
+                if (a === 'p1') return `${p1Avatar}${p1Name}`;
+                if (a === 'p2') return `${p2Avatar}${p2Name}`;
+                return '💞兩人一起';
+            };
+
+            let report = `🏡【暖暖家務小報告】(${selectedDateStr})\n`;
+            report += `🔑 房間碼：${currentRoomCode}\n`;
+            report += `📊 完成進度：${doneList.length} / ${dayChores.length} 項\n\n`;
+
+            if (doneList.length > 0) {
+                report += `✅ 已完成：\n`;
+                doneList.forEach(c => {
+                    const timeTag = c.completedAt ? ` [${c.completedAt}]` : '';
+                    report += `・${c.emoji} ${c.name} (${getOwnerName(c.assignee)})${timeTag}\n`;
+                });
+                report += `\n`;
+            }
+
+            if (todoList.length > 0) {
+                report += `⏳ 待完成：\n`;
+                todoList.forEach(c => {
+                    report += `・${c.emoji} ${c.name} (${getOwnerName(c.assignee)})\n`;
+                });
+                report += `\n`;
+            }
+
+            report += `辛苦啦！我們一起把家變得更溫馨 💕`;
+            copyTextToClipboard(report, '家務報告已複製！快貼到 LINE / WhatsApp 吧 📋');
+        };
+
+        window.copyInviteMessage = function() {
+            const msg = `🏡 寶貝快來加入我們的「暖暖家務小管家」！\n打開網頁後點「輸入房間碼加入」，輸入我們的專屬房間碼：【 ${currentRoomCode} 】，就能即時看到彼此每天的家務進度囉 💕`;
+            copyTextToClipboard(msg, '邀請訊息已複製！快傳給另一半吧 💌');
+        };
+
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, '💌');
+            } catch (err) {
+                showToast('複製失敗，請手動記下房間碼喔！', '😅');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 新增家務視窗控制
+        window.openAddModal = function() {
+            document.getElementById('choreNameInput').value = '';
+            document.getElementById('modalTargetDateText').textContent = document.getElementById('selectedDateLabel').textContent;
+            window.selectAssignee('p1');
+            const modal = document.getElementById('addModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeAddModal = function() {
+            const modal = document.getElementById('addModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.selectTemplate = function(emoji, name) {
+            document.getElementById('choreEmojiInput').value = emoji;
+            document.getElementById('choreNameInput').value = name;
+        };
+
+        window.selectAssignee = function(val) {
+            selectedAssignee = val;
+            document.querySelectorAll('.assignee-btn').forEach(btn => {
+                const v = btn.getAttribute('data-val');
+                if (v === val) {
+                    if (v === 'p1') btn.className = 'assignee-btn py-3 px-2 rounded-2xl border-2 border-coral bg-coral-light font-bold text-stone-800 flex flex-col items-center gap-1';
+                    else if (v === 'p2') btn.className = 'assignee-btn py-3 px-2 rounded-2xl border-2 border-mint bg-mint-light font-bold text-stone-800 flex flex-col items-center gap-1';
+                    else btn.className = 'assignee-btn py-3 px-2 rounded-2xl border-2 border-honey bg-honey-light font-bold text-stone-800 flex flex-col items-center gap-1';
+                } else {
+                    btn.className = 'assignee-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-warmGray font-bold text-stone-600 flex flex-col items-center gap-1';
+                }
+            });
+        };
+
+        // 暱稱視窗控制
+        window.openProfileModal = function() {
+            document.getElementById('p1AvatarInput').value = roomProfile.p1Avatar;
+            document.getElementById('p1NameInput').value = roomProfile.p1Name;
+            document.getElementById('p2AvatarInput').value = roomProfile.p2Avatar;
+            document.getElementById('p2NameInput').value = roomProfile.p2Name;
+            const modal = document.getElementById('profileModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeProfileModal = function() {
+            const modal = document.getElementById('profileModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // 邀請視窗控制
+        window.openInviteModal = function() {
+            const modal = document.getElementById('inviteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeInviteModal = function() {
+            const modal = document.getElementById('inviteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // 教學視窗控制
+        window.openHelpModal = function() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeHelpModal = function() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // 特效與提示框
+        function spawnHearts(event) {
+            const emojis = ['💖', '✨', '💕', '🥰', '🌟'];
+            const x = event ? event.clientX : window.innerWidth / 2;
+            const y = event ? event.clientY : window.innerHeight / 2;
+
+            for (let i = 0; i < 6; i++) {
+                const el = document.createElement('div');
+                el.className = 'heart-particle';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = `${x + (Math.random() * 60 - 30)}px`;
+                el.style.top = `${y + (Math.random() * 20 - 10)}px`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 950);
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '💖') {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+
+            box.classList.remove('opacity-0', '-translate-y-3');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', '-translate-y-3');
+            }, 2800);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 網頁載入後立即啟動雲端連線
+        window.addEventListener('load', initFirebaseAuth);
+    </script>
+</body>
+</html>
